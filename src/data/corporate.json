@@ -6,39 +6,39 @@
   "services": [
     {
       "key": "education",
-      "eyebrow": "EDUCATION",
       "title": "교육 안내",
       "desc": "기관에 필요한 교육을 선택하고 운영계획을 확인합니다.",
       "detail": "대상·시간·교육목표·커리큘럼과 과정별 안내 자료를 확인할 수 있습니다.",
       "label": "교육과정 살펴보기",
-      "url": "https://boherdang-ops.github.io/ai-administrative-innovation/courses/"
+      "url": "https://boherdang-ops.github.io/ai-administrative-innovation/courses/",
+      "eyebrow": "EDUCATION"
     },
     {
       "key": "diagnosis",
-      "eyebrow": "AI READINESS",
       "title": "역량진단",
-      "desc": "개인의 AI 활용 역량과 기관의 실행 준비를 확인합니다.",
-      "detail": "개인·기관 자가진단과 관심 과정별 준비요건을 살펴보고, 필요한 학습과 선행 과제를 확인할 수 있습니다.",
+      "desc": "영역마다 6문제씩, 기본부터 심화까지 풀어 봅니다.",
+      "detail": "특정 직업이나 AI 서비스를 알아야 풀 수 있는 문제는 없습니다.",
       "label": "역량진단 시작하기",
-      "url": "https://boherdang-ops.github.io/ai-administrative-innovation/diagnosis/"
+      "url": "https://boherdang-ops.github.io/ai-administrative-innovation/diagnosis/",
+      "eyebrow": "AI READINESS"
     },
     {
       "key": "learning",
-      "eyebrow": "LEARNING HUB",
       "title": "Learning Hub",
       "desc": "오늘의 업무에 필요한 AI 활용 방법을 익힙니다.",
       "detail": "행정문서, 정책기획, 데이터 분석부터 AI 업무혁신과 공공 AI 거버넌스까지 업무별로 학습합니다.",
       "label": "학습 시작하기",
-      "url": "https://boherdang-ops.github.io/ai-administrative-innovation/learning/"
+      "url": "https://boherdang-ops.github.io/ai-administrative-innovation/learning/",
+      "eyebrow": "LEARNING HUB"
     },
     {
       "key": "practice",
-      "eyebrow": "PRACTICE SUPPORT",
       "title": "실무지원",
       "desc": "배운 내용을 내 업무에 적용하고 어려움을 해결합니다.",
       "detail": "AI 상담 요청문 준비, 운영자 지원 요청, 활용 사례를 통해 업무 적용 방법과 결과를 검토합니다.",
       "label": "실무지원 이용하기",
-      "url": "https://boherdang-ops.github.io/ai-administrative-innovation/practice/"
+      "url": "https://boherdang-ops.github.io/ai-administrative-innovation/practice/",
+      "eyebrow": "PRACTICE SUPPORT"
     }
   ],
   "coursesTitle": "대상과 업무에 맞는 교육과정",
@@ -93,6 +93,6 @@
   ],
   "insightsTitle": "행정 AI를 이해하는 자료와 관점",
   "insightsIntro": "연구·해설 콘텐츠와 교육 자료를 함께 살펴보세요.",
-  "ctaTitle": "우리 기관에 필요한 AI 활용,\n함께 구체화하겠습니다.",
-  "ctaBody": "교육대상과 일정, 해결하려는 업무를 알려주시면 교육·컨설팅 방향을 함께 검토하겠습니다."
+  "ctaBody": "교육대상과 일정, 해결하려는 업무를 알려주시면 교육·컨설팅 방향을 함께 검토하겠습니다.",
+  "ctaTitle": "우리 기관에 필요한 AI 활용,\n함께 구체화하겠습니다."
 }
