@@ -22,7 +22,8 @@ import '../../styles/global.css';
   <p id="msg" role="status"></p>
   <div id="report" hidden>
     <label class="skip-me"><input id="nocount" type="checkbox" /> 이 브라우저의 방문은 집계에서 제외</label>
-    <dl id="tiles"></dl>
+    <h2>홈페이지</h2>
+    <dl id="tiles" class="tiles"></dl>
     <h2>최근 30일 방문자</h2>
     <div id="chart" role="img" aria-label="최근 30일 일별 방문자 막대그래프. 수치는 아래 일별 표에 있습니다."></div>
     <div class="ends"><span id="from"></span><span id="to"></span></div>
@@ -31,6 +32,16 @@ import '../../styles/global.css';
     <table><thead><tr><th>페이지</th><th>최근 7일</th><th>누적</th></tr></thead><tbody id="pages"></tbody></table>
     <h2>외부 서비스로 이동한 클릭</h2>
     <table><thead><tr><th>서비스</th><th>최근 7일</th><th>누적</th></tr></thead><tbody id="outbound"></tbody></table>
+    <h2 class="site">교육·학습 사이트</h2>
+    <p class="note">교육 안내·Learning Hub·실무지원·역량진단입니다. 주소가 달라 홈페이지 방문자와 겹칠 수 있으므로 두 숫자를 더하지 마세요.
+      <a href="https://boherdang-ops.github.io/ai-administrative-innovation/courses/?hb-nocount=1" target="_blank" rel="noopener">이 사이트들에서도 내 방문 제외하기 ↗</a></p>
+    <dl id="hub-tiles" class="tiles"></dl>
+    <h2>사이트별 이용</h2>
+    <table><thead><tr><th>항목</th><th>최근 7일</th><th>누적</th></tr></thead><tbody id="hub-sites"></tbody></table>
+    <h2>교육과정별 관심</h2>
+    <table><thead><tr><th>과정</th><th>조회 7일</th><th>조회 누적</th><th>자료 7일</th><th>자료 누적</th></tr></thead><tbody id="hub-courses"></tbody></table>
+    <h2>Learning Hub 레슨·트랙</h2>
+    <table><thead><tr><th>레슨</th><th>최근 7일</th><th>누적</th></tr></thead><tbody id="hub-lessons"></tbody></table>
     <p class="note">방문자는 브라우저당 하루 1명, 조회는 글마다 브라우저당 하루 1회로 셉니다. 누적 방문자는 일별 방문자의 합계입니다. 날짜는 한국 시간 기준입니다.</p>
   </div>
 </main>
@@ -38,6 +49,50 @@ import '../../styles/global.css';
   const $ = (id: string) => document.getElementById(id)!;
   const num = (n: number) => n.toLocaleString('ko-KR');
   const OUT: Record<string, string> = { 'out:courses': '교육 안내', 'out:learning': 'Learning Hub', 'out:practice': '실무지원', 'out:diagnosis': '역량진단' };
+
+  const SITES: [string, string][] = [['courses', '교육 안내 방문'], ['learning', 'Learning Hub 방문'], ['practice', '실무지원 방문'], ['diagnosis', '역량진단 방문'], ['diag-start', '진단 시작'], ['diag-done', '진단 완료'], ['inquiry', '문의 클릭 (상담·전화·메일)']];
+  const COURSES: Record<string, string> = {
+    C01: 'AI 행정혁신 최고위 정책 워크숍', C02: '생성형 AI 기반 행정 실무 역량강화 워크숍', C03: '생성형 AI 기반 행정 실무 및 정책기획 심화 워크숍',
+    C04: '제로빌드 정책기획 심화 워크숍', C05: '문제해결형 혁신리더 양성과정', P1: 'AI 활용 문서·회의·주민 안내 워크숍',
+    P2: 'AI 활용 엑셀 정리·집계·취합 워크숍', P3: 'AI 활용 사업 조사·계획·예산·발표 워크숍', P4: '개인 AI 업무 도우미·간이 도구 제작 워크숍', etc: '과정 구분 없음',
+  };
+
+  // 레슨 제목은 Learning Hub가 공개한 목록에서 가져오고, 실패하면 번호만 표시합니다.
+  async function lessonTitles(): Promise<Record<string, string>> {
+    const get = (q: string) => fetch(`https://pkthcglmmsjoofocuarp.supabase.co/rest/v1/${q}`, {
+      headers: { apikey: 'sb_publishable_xDXYwAMNZg84Xy7NERjMRw_YzuaCZhR' }, signal: AbortSignal.timeout(5000),
+    }).then((r) => (r.ok ? r.json() : []));
+    try {
+      const [c, t] = await Promise.all([get('learning_contents?select=content_code,title&status=eq.public'), get('learning_tracks?select=track_code,name')]);
+      return Object.fromEntries([...c.map((x: any) => [`lesson:${x.content_code}`, `${x.content_code} ${x.title}`]), ...t.map((x: any) => [`track:${x.track_code}`, `트랙 ${x.track_code} ${x.name}`])]);
+    } catch { return {}; }
+  }
+
+  function showHub(d: any) {
+    const rows: Record<string, { week: number; total: number }> = Object.fromEntries(d.hub.map((x: any) => [x.path.slice(4), x]));
+    const get = (k: string) => rows[k] || { week: 0, total: 0 };
+    const sum = (n: number) => d.days.slice(-n).reduce((s: number, x: any) => s + x.hubVisitors, 0);
+    const start = get('diag-start').total;
+    tiles('hub-tiles', [['오늘 방문자', num(sum(1))], ['최근 7일 방문자', num(sum(7))], ['누적 방문자', num(d.totalHubVisitors)],
+      ['진단 완료율', start ? `${Math.min(100, Math.round((get('diag-done').total / start) * 100))}%` : '-']]);
+    fill('hub-sites', SITES.map(([k, label]) => [label, get(k).week, get(k).total]));
+    const ids = [...new Set(Object.keys(rows).filter((k) => /^(course|dl):/.test(k)).map((k) => k.split(':')[1]))];
+    fill('hub-courses', ids.map((id) => ({ id, c: get(`course:${id}`), f: get(`dl:${id}`) }))
+      .sort((a, b) => b.f.total - a.f.total || b.c.total - a.c.total)
+      .map(({ id, c, f }) => [`${id === 'etc' ? '' : `${id} `}${COURSES[id] || ''}`, c.week, c.total, f.week, f.total]));
+    const lessons = d.hub.filter((x: any) => /^hub:(lesson|track):/.test(x.path));
+    const draw = (t: Record<string, string>) => fill('hub-lessons', lessons.map((x: any) => {
+      const k = x.path.slice(4);
+      return [t[k] || k.replace('lesson:', '레슨 ').replace('track:', '트랙 '), x.week, x.total];
+    }));
+    draw({});
+    if (lessons.length) lessonTitles().then(draw);
+  }
+
+  const tiles = (id: string, items: [string, string][]) => $(id).replaceChildren(...items.map(([k, v]) => {
+    const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = k; dd.textContent = v; box.append(dt, dd); return box;
+  }));
 
   const fill = (id: string, rows: (string | number)[][]) => {
     $(id).replaceChildren(...(rows.length ? rows : [['아직 기록이 없습니다.', '', '']]).map((r) => {
@@ -69,10 +124,7 @@ import '../../styles/global.css';
     $('report').hidden = false;
 
     const sum = (n: number, key: string) => d.days.slice(-n).reduce((s: number, x: any) => s + x[key], 0);
-    $('tiles').replaceChildren(...([['오늘 방문자', sum(1, 'visitors')], ['최근 7일 방문자', sum(7, 'visitors')], ['누적 방문자', d.totalVisitors], ['오늘 조회', sum(1, 'views')]] as [string, number][]).map(([k, v]) => {
-      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
-      dt.textContent = k; dd.textContent = num(v); box.append(dt, dd); return box;
-    }));
+    tiles('tiles', [['오늘 방문자', num(sum(1, 'visitors'))], ['최근 7일 방문자', num(sum(7, 'visitors'))], ['누적 방문자', num(d.totalVisitors)], ['오늘 조회', num(sum(1, 'views'))]]);
     const max = Math.max(1, ...d.days.map((x: any) => x.visitors));
     $('chart').replaceChildren(...d.days.map((x: any) => {
       const col = document.createElement('span'), bar = document.createElement('i');
@@ -85,6 +137,7 @@ import '../../styles/global.css';
     fill('days', [...d.days].reverse().map((x: any) => [x.day, x.visitors, x.views]));
     fill('pages', d.pages.map((x: any) => [x.title, x.week, x.total]));
     fill('outbound', d.outbound.map((x: any) => [OUT[x.path] || x.path, x.week, x.total]));
+    showHub(d);
   }
 
   $('login').addEventListener('submit', (e) => { e.preventDefault(); open(($('pw') as HTMLInputElement).value); });
@@ -103,10 +156,11 @@ import '../../styles/global.css';
   #login[hidden] { display: none; }
   #login input { padding: 10px; border: 1px solid var(--line); font-size: 16px; }
   .skip-me { font-size: 14px; }
-  #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 22px 0 0; }
-  #tiles div { border: 1px solid var(--line); padding: 16px; }
-  #tiles dt { font-size: 13px; color: var(--muted); }
-  #tiles dd { margin: 6px 0 0; font-size: 1.8rem; font-weight: 700; }
+  main h2.site { margin-top: 64px; padding-top: 30px; border-top: 2px solid var(--ink); font-size: 1.5rem; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 22px 0 0; }
+  .tiles div { border: 1px solid var(--line); padding: 16px; }
+  .tiles dt { font-size: 13px; color: var(--muted); }
+  .tiles dd { margin: 6px 0 0; font-size: 1.8rem; font-weight: 700; }
   #chart { display: flex; gap: 2px; height: 150px; border-bottom: 1px solid var(--line); }
   #chart span { flex: 1; display: flex; align-items: flex-end; }
   #chart span:hover { background: var(--paper-2); }

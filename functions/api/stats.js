@@ -2,7 +2,7 @@
 //  /api/stats — 관리자용 방문 통계 (/admin/stats/ 화면이 사용)
 //  환경변수 STATS_PASSWORD 가 없으면 열리지 않습니다.
 // ============================================================
-import { VISITORS, json, kstDay, publicPages, withTables } from '../_lib/counter.js';
+import { HUB_VISITORS, VISITORS, json, kstDay, publicPages, withTables } from '../_lib/counter.js';
 
 const digest = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 
@@ -26,8 +26,9 @@ export async function onRequestPost(context) {
   const [days, totals, recent] = await withTables(db, () => db.batch([
     db.prepare(`SELECT day,
         SUM(CASE WHEN path = ?1 THEN n ELSE 0 END) AS visitors,
+        SUM(CASE WHEN path = ?3 THEN n ELSE 0 END) AS hubVisitors,
         SUM(CASE WHEN path LIKE '/%' THEN n ELSE 0 END) AS views
-      FROM daily WHERE day >= ?2 GROUP BY day`).bind(VISITORS, kstDay(-29)),
+      FROM daily WHERE day >= ?2 GROUP BY day`).bind(VISITORS, kstDay(-29), HUB_VISITORS),
     db.prepare('SELECT path, n FROM totals ORDER BY n DESC'),
     db.prepare('SELECT path, SUM(n) AS n FROM daily WHERE day >= ?1 GROUP BY path').bind(kstDay(-6)),
   ]));
@@ -35,16 +36,20 @@ export async function onRequestPost(context) {
   const byDay = Object.fromEntries(days.results.map((r) => [r.day, r]));
   const week = Object.fromEntries(recent.results.map((r) => [r.path, r.n]));
   const titles = await publicPages(context);
-  const rows = totals.results.filter((r) => r.path !== VISITORS)
+  const rows = totals.results.filter((r) => !r.path.startsWith('@'))
     .map((r) => ({ path: r.path, title: titles[r.path] || r.path, total: r.n, week: week[r.path] || 0 }));
 
+  const total = (key) => totals.results.find((r) => r.path === key)?.n ?? 0;
+
   return json({
-    totalVisitors: totals.results.find((r) => r.path === VISITORS)?.n ?? 0,
+    totalVisitors: total(VISITORS),
+    totalHubVisitors: total(HUB_VISITORS),
     days: Array.from({ length: 30 }, (_, i) => {
       const day = kstDay(i - 29);
-      return { day, visitors: byDay[day]?.visitors ?? 0, views: byDay[day]?.views ?? 0 };
+      return { day, visitors: byDay[day]?.visitors ?? 0, hubVisitors: byDay[day]?.hubVisitors ?? 0, views: byDay[day]?.views ?? 0 };
     }),
     pages: rows.filter((r) => r.path.startsWith('/')),
     outbound: rows.filter((r) => r.path.startsWith('out:')),
+    hub: rows.filter((r) => r.path.startsWith('hub:')),
   });
 }

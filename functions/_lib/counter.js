@@ -3,6 +3,11 @@
 
 export const VISITORS = '@visitors';
 
+// 교육과정·Learning Hub·실무지원·역량진단 사이트 (방문자는 홈페이지와 따로 셉니다)
+export const HUB_ORIGIN = 'https://boherdang-ops.github.io';
+export const HUB_VISITORS = '@hub-visitors';
+export const HUB_KEY = /^hub:(courses|learning|practice|diagnosis|diag-start|diag-done|inquiry|dl:etc|(course|dl):[CP]\d{1,2}|lesson:[01]\d-\d{2}|track:[01]\d)$/;
+
 export const json = (data, status = 200, cache = 'no-store') =>
   new Response(JSON.stringify(data), {
     status,
