@@ -216,3 +216,35 @@ Cloudflare → 프로젝트 → **Settings → Variables and secrets → Add**
 3. 자료 자체를 내리고 싶으면 CMS에서 임시저장(draft)으로 돌리거나 삭제
 
 **내 통행증 해제(시험용)** — `/unlock/` 에서 "이 기기에서 통행증 해제" 클릭. 시크릿 창을 열지 않고도 잠금 상태를 확인할 수 있습니다.
+
+---
+
+## 조회수·방문자 집계
+
+- 글·소식 목록과 본문에 "조회 N"이 표시됩니다. (0회인 글은 표시하지 않음)
+- 방문자 수와 페이지별 통계는 `/admin/stats/` 에서 비밀번호로 열람합니다.
+- 아래 설정 전에는 숫자가 표시되지 않을 뿐, 사이트는 평소대로 작동합니다.
+
+### 최초 1회 설정 (Cloudflare 대시보드)
+메뉴 이름은 Cloudflare 개편에 따라 조금 다를 수 있습니다.
+
+1. **DB 만들기:** Storage & Databases → D1 → Create → 이름 `happybrain-stats` → Create
+   (표는 첫 방문 때 자동으로 만들어집니다. SQL 입력 불필요)
+2. **DB 연결:** Workers & Pages → 홈페이지 프로젝트 → Settings → Bindings → Add → D1 database
+   - Variable name: `DB` (대문자 그대로)
+   - Database: `happybrain-stats`
+   - Production 환경에만 연결
+3. **통계 비밀번호:** 같은 Settings → Variables and secrets → Add
+   - 이름 `STATS_PASSWORD`, Type은 **Secret**, 값은 12자 이상. 교육용 비밀번호와 다르게 정하세요.
+4. **재배포:** Deployments → 최신 배포 → Retry deployment
+5. **확인:** 글 하나를 연 뒤 `/admin/stats/` 에서 숫자가 올라갔는지 봅니다.
+   이어서 "이 브라우저의 방문은 집계에서 제외"를 켜 두면 본인 방문은 빠집니다. (브라우저마다 설정)
+
+### Cloudflare 웹 분석 (선택: 유입 경로·국가·기기)
+Workers & Pages → 홈페이지 프로젝트 → Metrics → Web Analytics → Enable → 재배포
+
+### 세는 기준
+- 조회: 글마다 브라우저당 하루 1회 / 방문자: 브라우저당 하루 1명 (한국 시간)
+- 누적 방문자는 일별 방문자의 합계입니다.
+- IP·쿠키·식별번호는 저장하지 않고 날짜별 합계만 저장합니다. 알려진 검색 로봇은 제외합니다.
+- 글 주소를 바꾸면 조회수는 0부터 다시 시작합니다.

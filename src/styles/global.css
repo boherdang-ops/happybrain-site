@@ -110,3 +110,10 @@ img { max-width: 100%; display: block; }
 
 /* Corporate site: shared layout and accessible navigation. */
 html{scroll-padding-top:105px}main{overflow-wrap:break-word}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #317b89;outline-offset:4px}@media print{.site-header,.skip{display:none}.site-footer{break-inside:avoid}a{overflow-wrap:anywhere}}
+
+/* 조회수 표시 */
+.view-count { font-size: 13px; color: var(--muted); }
+.view-count[hidden] { display: none; }
+.post-date .view-count, .notice-head .view-count { margin-left: .8rem; }
+.board-item .view-count { display: block; margin-top: 4px; }
+.board-item .view-count[hidden] { display: none; }

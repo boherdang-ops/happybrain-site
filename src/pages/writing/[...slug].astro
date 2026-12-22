@@ -17,7 +17,7 @@ const fmtDate = (d) => new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month
       <div class="wrap">
         <p class="eyebrow">{post.data.category}</p>
         <h1>{post.data.title}</h1>
-        <p class="meta post-date">{fmtDate(post.data.date)}</p>
+        <p class="meta post-date">{fmtDate(post.data.date)} <span class="view-count" data-view-count hidden></span></p>
       </div>
     </header>
 

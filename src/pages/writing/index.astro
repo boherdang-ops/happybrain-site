@@ -37,6 +37,7 @@ const categories = ['AI 활용법', 'AI 행정혁신', 'Human Premium', '교육 
             <span class="index-meta">
               <span class="tag">{post.data.category}</span>
               <span class="meta">{fmtDate(post.data.date)}</span>
+              <span class="meta view-count" data-views-for={`/writing/${post.id}/`} hidden></span>
             </span>
           </a>
         </li>

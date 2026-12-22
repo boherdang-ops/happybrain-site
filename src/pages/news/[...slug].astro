@@ -8,7 +8,7 @@ const fmt=d=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeri
 const attachments=post.data.attachments.filter(a=>publicLink(a.file));
 ---
 <Base title={post.data.title} description={post.data.summary}>
-<article class="notice"><header class="notice-head wrap"><a href="/news/">← 공지·소식</a><p class="eyebrow">{post.data.category}{post.data.pinned?' · 고정':''}</p><h1>{post.data.title}</h1><time datetime={post.data.date.toISOString()}>{fmt(post.data.date)}</time></header>
+<article class="notice"><header class="notice-head wrap"><a href="/news/">← 공지·소식</a><p class="eyebrow">{post.data.category}{post.data.pinned?' · 고정':''}</p><h1>{post.data.title}</h1><time datetime={post.data.date.toISOString()}>{fmt(post.data.date)}</time> <span class="view-count" data-view-count hidden></span></header>
 <div class="wrap notice-content"><Content/></div>
 {attachments.length>0&&<section class="wrap notice-attachments" aria-label="첨부자료"><h2>첨부자료</h2><ul>{attachments.map(a=><li><a href={publicLink(a.file)} target="_blank" rel="noopener noreferrer">{a.label} ↗</a></li>)}</ul><p>첨부자료는 새 탭에서 열립니다. 파일 형식에 따라 브라우저에서 열람하거나 내려받을 수 있습니다.</p></section>}
 {publicLink(post.data.sourceUrl)&&<aside class="wrap notice-source">출처: <a href={publicLink(post.data.sourceUrl)} target="_blank" rel="noopener noreferrer">{post.data.sourceLabel||'원문 보기'} ↗</a></aside>}

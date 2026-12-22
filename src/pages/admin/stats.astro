@@ -1,0 +1,121 @@
+---
+// 관리자용 방문 통계 — 자료는 비밀번호 확인 후 /api/stats 에서 받아옵니다.
+import '../../styles/global.css';
+---
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>방문 통계 | 관리자</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+<main class="wrap">
+  <h1>방문 통계</h1>
+  <form id="login">
+    <label for="pw">통계 비밀번호</label>
+    <input id="pw" type="password" autocomplete="current-password" required />
+    <button class="btn">열기</button>
+  </form>
+  <p id="msg" role="status"></p>
+  <div id="report" hidden>
+    <label class="skip-me"><input id="nocount" type="checkbox" /> 이 브라우저의 방문은 집계에서 제외</label>
+    <dl id="tiles"></dl>
+    <h2>최근 30일 방문자</h2>
+    <div id="chart" role="img" aria-label="최근 30일 일별 방문자 막대그래프. 수치는 아래 일별 표에 있습니다."></div>
+    <div class="ends"><span id="from"></span><span id="to"></span></div>
+    <details><summary>일별 표 보기</summary><table><thead><tr><th>날짜</th><th>방문자</th><th>조회</th></tr></thead><tbody id="days"></tbody></table></details>
+    <h2>페이지별 조회수</h2>
+    <table><thead><tr><th>페이지</th><th>최근 7일</th><th>누적</th></tr></thead><tbody id="pages"></tbody></table>
+    <h2>외부 서비스로 이동한 클릭</h2>
+    <table><thead><tr><th>서비스</th><th>최근 7일</th><th>누적</th></tr></thead><tbody id="outbound"></tbody></table>
+    <p class="note">방문자는 브라우저당 하루 1명, 조회는 글마다 브라우저당 하루 1회로 셉니다. 누적 방문자는 일별 방문자의 합계입니다. 날짜는 한국 시간 기준입니다.</p>
+  </div>
+</main>
+<script>
+  const $ = (id: string) => document.getElementById(id)!;
+  const num = (n: number) => n.toLocaleString('ko-KR');
+  const OUT: Record<string, string> = { 'out:courses': '교육 안내', 'out:learning': 'Learning Hub', 'out:practice': '실무지원', 'out:diagnosis': '역량진단' };
+
+  const fill = (id: string, rows: (string | number)[][]) => {
+    $(id).replaceChildren(...(rows.length ? rows : [['아직 기록이 없습니다.', '', '']]).map((r) => {
+      const tr = document.createElement('tr');
+      tr.append(...r.map((v) => {
+        const td = document.createElement('td');
+        td.textContent = typeof v === 'number' ? num(v) : v;
+        return td;
+      }));
+      return tr;
+    }));
+  };
+
+  async function open(password: string) {
+    $('msg').textContent = '불러오는 중…';
+    let d: any;
+    try {
+      const r = await fetch('/api/stats', { method: 'POST', body: JSON.stringify({ password }), headers: { 'Content-Type': 'application/json' } });
+      d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+    } catch (e) {
+      sessionStorage.removeItem('hb-stats');
+      $('msg').textContent = (e as Error).message || '통계를 불러오지 못했습니다.';
+      return;
+    }
+    sessionStorage.setItem('hb-stats', password);
+    $('msg').textContent = '';
+    $('login').hidden = true;
+    $('report').hidden = false;
+
+    const sum = (n: number, key: string) => d.days.slice(-n).reduce((s: number, x: any) => s + x[key], 0);
+    $('tiles').replaceChildren(...([['오늘 방문자', sum(1, 'visitors')], ['최근 7일 방문자', sum(7, 'visitors')], ['누적 방문자', d.totalVisitors], ['오늘 조회', sum(1, 'views')]] as [string, number][]).map(([k, v]) => {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = k; dd.textContent = num(v); box.append(dt, dd); return box;
+    }));
+    const max = Math.max(1, ...d.days.map((x: any) => x.visitors));
+    $('chart').replaceChildren(...d.days.map((x: any) => {
+      const col = document.createElement('span'), bar = document.createElement('i');
+      col.title = `${x.day} · 방문자 ${num(x.visitors)}명`;
+      bar.style.height = `${(x.visitors / max) * 100}%`;
+      col.append(bar); return col;
+    }));
+    $('from').textContent = d.days[0].day;
+    $('to').textContent = d.days.at(-1).day;
+    fill('days', [...d.days].reverse().map((x: any) => [x.day, x.visitors, x.views]));
+    fill('pages', d.pages.map((x: any) => [x.title, x.week, x.total]));
+    fill('outbound', d.outbound.map((x: any) => [OUT[x.path] || x.path, x.week, x.total]));
+  }
+
+  $('login').addEventListener('submit', (e) => { e.preventDefault(); open(($('pw') as HTMLInputElement).value); });
+  const box = $('nocount') as HTMLInputElement;
+  box.checked = !!localStorage.getItem('hb-nocount');
+  box.addEventListener('change', () => box.checked ? localStorage.setItem('hb-nocount', '1') : localStorage.removeItem('hb-nocount'));
+  const saved = sessionStorage.getItem('hb-stats');
+  if (saved) open(saved);
+</script>
+<style is:global>
+  main.wrap { max-width: 56rem; padding-block: 45px; }
+  main h1, main h2 { font-family: var(--sans); }
+  main h1 { font-size: 1.9rem; margin-bottom: 24px; }
+  main h2 { font-size: 1.15rem; margin: 38px 0 14px; }
+  #login { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  #login[hidden] { display: none; }
+  #login input { padding: 10px; border: 1px solid var(--line); font-size: 16px; }
+  .skip-me { font-size: 14px; }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 22px 0 0; }
+  #tiles div { border: 1px solid var(--line); padding: 16px; }
+  #tiles dt { font-size: 13px; color: var(--muted); }
+  #tiles dd { margin: 6px 0 0; font-size: 1.8rem; font-weight: 700; }
+  #chart { display: flex; gap: 2px; height: 150px; border-bottom: 1px solid var(--line); }
+  #chart span { flex: 1; display: flex; align-items: flex-end; }
+  #chart span:hover { background: var(--paper-2); }
+  #chart i { width: 100%; background: var(--blue); border-radius: 3px 3px 0 0; }
+  .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin: 6px 0 14px; }
+  main table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  main th, main td { padding: 9px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  main th:first-child, main td:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 24px; }
+</style>
+</body>
+</html>
